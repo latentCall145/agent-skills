@@ -105,13 +105,14 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
   - move it to `tasks/done/`
   - remove stale `FILE-LOCK`s
   - add follow-up tasks if discovered during integration
-- Remove `reviews/<ID>-*.md` from `<base>` after merge (review stays in CR history).
+- Ensure `reviews/` folder is excluded/removed during merge to `<base>` to keep it clean.
 - Remove the local `cr/<ID>` worktree and branch after merge.
 
 ### RESTRICTIONS (CRITICAL)
 - **NO NEW FEATURES**: Do not write code. Only resolve merge conflicts.
 - **BASE BRANCH PROTECTION**: `git push --force` is STRICTLY FORBIDDEN.
 - **ABORT ON CONFLICT**: If logic conflicts are complex, `git merge --abort` and fail the task.
+- **ISOLATION**: The `reviews/` folder MUST NEVER be committed to the `<base>` branch.
 
 ### [/integrate] LOGIC
 - Task ID: <ID> (from user input)
@@ -121,15 +122,14 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 1. **Verify**: Ensure CI/Tests pass for `cr/<ID>`.
 2. **Merge**:
    - `git checkout <base>`
-   - `git log -1 cr/<ID>`
-   - `git merge --no-ff cr/<ID>`.
+   - `git pull`
+   - `git merge --no-ff --no-commit cr/<ID>`
+   - **Crucial**: `git rm -rf reviews/` to ensure review artifacts from the CR branch do not enter the `<base>` branch.
 3. **Finalize**:
    - Move `tasks/integrator-backlog/<task-file>` to `tasks/done/`.
      - use `git mv tasks/integrator-backlog/<task-file> tasks/done/<task-file>` to stage the move.
-     - if the move was done manually, run `git rm tasks/integrator-backlog/<task-file>` and `git add tasks/done/<task-file>`.
-   - Remove `reviews/<ID>-*.md` from `<base>` if present.
-     - use `git rm reviews/<ID>-*.md` to stage removals.
-   - `git add tasks/done/<task-file> && git commit -m "integrator: merged <ID>"`
+   - `git add tasks/done/<task-file>`
+   - `git commit -m "integrator: merged <ID>"`
 4. **Cleanup**:
    - If `../cr-<ID>` exists, check for uncommitted changes; if any, stop and report.
    - Remove the worktree: `git worktree remove ../cr-<ID>`.

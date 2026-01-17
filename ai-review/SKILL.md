@@ -126,13 +126,13 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
    - Review diffs/tests in that worktree.
    - If `Review-Round == 2` and blocking issues remain, update the plan to address the failure mode (keep the existing plan structure).
 3. **Report**:
-   - `write_file` to `reviews/<ID>-<reviewer>.md`.
-   - Move the task file to `tasks/integrator-backlog/` if approved, or `tasks/review-fix-backlog/` if requesting changes (and include any plan updates).
-   - if approved: `git add reviews/<ID>-<reviewer>.md tasks/integrator-backlog/<task-file> && git commit -m "review: <ID>"`
-   - if requesting changes: `git add reviews/<ID>-<reviewer>.md tasks/review-fix-backlog/<task-file> && git commit -m "review: <ID>"`
+   - In the `cr/<ID>` worktree, `write_file` to `reviews/<ID>-<reviewer>.md`.
+   - `git add reviews/<ID>-<reviewer>.md && git commit -m "review: <ID> feedback"` (in the worktree).
+   - In the `<base>` branch, move the task file to `tasks/integrator-backlog/` if approved, or `tasks/review-fix-backlog/` if requesting changes.
+   - `git add tasks/ && git commit -m "review: <ID> status update"` (on the `<base>` branch).
    - Use chat only if committing is impossible.
 4. **Staging check**:
-   - Ensure all modified, moved, or deleted files are tracked.
+   - Ensure all modified, moved, or deleted files are tracked in both locations.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
    - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
@@ -144,3 +144,4 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - **NO CODING**: Do not fix the code.
 - **NO MERGING**: Do not merge the branch.
 - **READ ONLY**: Do not edit source files.
+- **ISOLATION**: Do NOT commit the `reviews/` folder to the `<base>` branch. Review files belong exclusively to CR branches.

@@ -98,7 +98,8 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### RESTRICTIONS (CRITICAL)
 - **NO MERGING**: You must NOT merge branches into `<base>`.
 - **SCOPE**: Only touch the task file for this ID, review files for this ID, and the `cr/<ID>` branch/worktree.
-- **BASE ONLY**: Edit task files and reviews on `<base>`.
+- **BASE ONLY**: Edit task files on `<base>`.
+- **ISOLATION**: Do NOT commit the `reviews/` folder to the `<base>` branch. Review files belong exclusively to CR branches.
 
 ### [/abort] LOGIC
 Task ID: <ID> (from user input)
@@ -111,16 +112,14 @@ Task ID: <ID> (from user input)
    - Remove the worktree: `git worktree remove ../cr-<ID>`.
 2. **Branch cleanup**:
    - If the branch exists, delete it: `git branch -D cr/<ID>`.
-3. **Review cleanup**:
-   - Delete `reviews/<ID>-*.md` on `<base>` if present.
-4. **Reset task file**:
+3. **Reset task file**:
    - Move the task file to `tasks/todo/` (use `git mv` if needed).
    - Set `Review-Round: 0`.
    - Clear `Owner`, `Touches`, and all `FILE-LOCK` entries.
    - Replace the `Plan:` section with `Plan: TBD (low-level plan)`.
-5. **Commit**:
-   - `git add -u reviews/ tasks/todo/<task-file> && git commit -m "abort: <ID>"`
-6. **Staging check**:
+4. **Commit**:
+   - `git add tasks/todo/<task-file> && git commit -m "abort: <ID>"`
+5. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
    - Ensure all files touched by this skill are committed before exiting.

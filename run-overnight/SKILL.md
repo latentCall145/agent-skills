@@ -85,26 +85,28 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
   - `Notes (optional):`
 
 ---
-
-## Purpose
-
-Continuously drain `tasks/todo/` by running the full autonomous workflow:
-low-level plan -> execute -> review -> review-fix (as needed) -> integrate.
-Abort tasks that cannot be integrated. Continue until all todo tasks are complete,
-or until all currently unblocked todo tasks have been aborted earlier in this session.
-
-## Definitions
-- unblocked task: all `Deps:` exist and are in `tasks/done/`.
-- aborted in session: a task explicitly aborted by this run; do not retry it.
+## Subagent Spawning
+- To run a specific skill for a task, use the `scripts/spawn_subagent.py` script.
+- This allows `run-overnight` to delegate the actual work to a fresh Codex instance specialized for that skill.
+- The `run-overnight` skill is responsible for providing the prompt that defines the subagent's goal and the expected completion message.
+- Example usage:
+  ```bash
+  python3 run-overnight/scripts/spawn_subagent.py \
+    --task-id "TASK-123" \
+    --skill "ai-execute" \
+    --prompt "Implement the feature as described in the plan. Output 'COMPLETED' upon success." \
+    --output-file "subagent_result.txt"
+  ```
+- The `run-overnight` skill should monitor the exit code and the content of the `output-file` to determine the next step in the logic.
 
 ## [/run-overnight] LOGIC
 - 0: Until all backlog tasks are either completed (`tasks/todo/` is empty) or aborted (all unblocked todo task is in aborted set):
-   - 1: run the AI-Loop low-level plan skill to make an implementation plan for one of the backlog tasks, with priority to tasks marked with P0 -> P1 -> P2 -> none.
-   - 2: run the AI-Loop execute skill to code up the plan in a feature branch.
-   - 3: run the AI-Loop review skill to ensure the feature branch adheres to the implementation plan and does not cause any regressions.
-   - 4: If the review requested changes, run the AI-Loop review-fix skill to fix any issues, and go back to step 3.
-   - 5: If the review approved, run the AI-Loop integrate skill to merge the feature branch to the base branch.
-   - Bonus: If any of the below occurs, run the AI-Loop abort skill to cancel the branch.
+   - 1: use `spawn_subagent.py` to run the `ai-low-level-plan` skill to make an implementation plan for one of the backlog tasks, with priority to tasks marked with P0 -> P1 -> P2 -> none.
+   - 2: use `spawn_subagent.py` to run the `ai-execute` skill to code up the plan in a feature branch.
+   - 3: use `spawn_subagent.py` to run the `ai-review` skill to ensure the feature branch adheres to the implementation plan and does not cause any regressions.
+   - 4: If the review requested changes, use `spawn_subagent.py` to run the `ai-review-fix` skill to fix any issues, and go back to step 3.
+   - 5: If the review approved, use `spawn_subagent.py` to run the `ai-integrate` skill to merge the feature branch to the base branch.
+   - Bonus: If any of the below occurs, use `spawn_subagent.py` to run the `ai-abort` skill to cancel the branch.
       - review reports "HUMAN-REVIEW REQUIRED".
       - review-fix is blocked by `Review-Round >= 4`.
       - integration fails due to conflicts that require a manual human decision.
