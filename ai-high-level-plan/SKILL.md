@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request). If a use asks to implement something, the context should contain what they said verbatim.
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -62,6 +63,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Git worktrees
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
 
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
@@ -118,6 +123,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
    - If <TASKS> is provided: treat it as the only source of new work. It may include multiple tasks, but you don't have to infer additional tasks unless you spot something potentially interesting to implement based on the provided tasks.
 2. **Draft**: Formulate the new task file(s) for `tasks/todo/`.
    - each task should have filename `tasks/todo/<TASK_ID>_<summary>.md`. Example: `tasks/todo/auth-0_organize-todo.md`
+   - each task should follow the exact task file format above.
    - include a `Plan:` placeholder (e.g., `Plan: TBD (low-level plan)`)
 3. **PROPOSE**: Output the proposed changes to the user in chat.
    - **STOP**: Do NOT write files yet. Ask "Do you approve?"
@@ -128,5 +134,6 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 6. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 7. **EXIT**: After running the planner commit above, state "Next step: /low-level-plan." and stop, exit. Do not proceed to execution.

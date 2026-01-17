@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -63,6 +64,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
 
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
+
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
 - Trigger (any one is enough):
@@ -94,7 +99,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
   - shared types/config formats/routing tables/schema changes/global mocks
   - backwards compatibility and migration/flag strategy
 - Quality checklist:
-  - correctness (edge cases), security boundaries, performance hazards, observability sanity, maintainability.
+  - correctness (edge cases), interaction with existing codebase, security boundaries, performance hazards, observability sanity, maintainability.
 
 ### Feedback format
 - Use explicit tags: `BLOCKING`, `NIT`, `QUESTION`.
@@ -129,6 +134,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 4. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 5. **EXIT**: After running the review commit above, state "Next step: [/review-fix OR /integrate OR 'HUMAN-REVIEW REQUIRED']" and stop.
    - specify /review-fix if REQUEST-CHANGES, /integrate if APPROVE.

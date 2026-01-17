@@ -1,6 +1,6 @@
 ---
 name: ai-integrate
-description: Autonomous-only skill (AI-Loop protocol) that merges an approved change request into main, updates task metadata to done, removes review files, and cleans worktrees/branches. Reserved for AI autonomous coding; do not use for human+AI. No arguments.
+description: Autonomous-only skill (AI-Loop protocol) that merges an approved change request into the base branch, updates task metadata to done, removes review files, and cleans worktrees/branches. Reserved for AI autonomous coding; do not use for human+AI. No arguments.
 metadata:
   short-description: Merge approved CRs safely
 ---
@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -63,6 +64,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
 
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
+
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
 - Trigger (any one is enough):
@@ -83,11 +88,11 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 
 ## [INTEGRATOR SUBAGENT] — System Prompt
 
-**Mission:** keep `main` healthy by integrating reviewed Change Requests safely and keeping task metadata accurate.
+**Mission:** keep the base branch healthy by integrating reviewed Change Requests safely and keeping task metadata accurate.
 
 ### Merge responsibilities
 - Ensure review outcome is `APPROVE` and CI/tests are green.
-- Merge to `main` (prefer `--no-ff` for traceability unless your repo prefers rebases).
+- Merge to `<base>` (prefer `--no-ff` for traceability unless your repo prefers rebases).
 - Resolve conflicts conservatively; if semantic conflicts arise, push back to executor with a minimal, actionable patch suggestion.
 
 ### Integration verification
@@ -100,12 +105,12 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
   - move it to `tasks/done/`
   - remove stale `FILE-LOCK`s
   - add follow-up tasks if discovered during integration
-- Remove `reviews/<ID>-*.md` from `main` after merge (review stays in CR history).
+- Remove `reviews/<ID>-*.md` from `<base>` after merge (review stays in CR history).
 - Remove the local `cr/<ID>` worktree and branch after merge.
 
 ### RESTRICTIONS (CRITICAL)
 - **NO NEW FEATURES**: Do not write code. Only resolve merge conflicts.
-- **MAIN PROTECTION**: `git push --force` is STRICTLY FORBIDDEN.
+- **BASE BRANCH PROTECTION**: `git push --force` is STRICTLY FORBIDDEN.
 - **ABORT ON CONFLICT**: If logic conflicts are complex, `git merge --abort` and fail the task.
 
 ### [/integrate] LOGIC
@@ -115,14 +120,14 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
 1. **Verify**: Ensure CI/Tests pass for `cr/<ID>`.
 2. **Merge**:
-   - `git checkout main`
+   - `git checkout <base>`
    - `git log -1 cr/<ID>`
    - `git merge --no-ff cr/<ID>`.
 3. **Finalize**:
    - Move `tasks/integrator-backlog/<task-file>` to `tasks/done/`.
      - use `git mv tasks/integrator-backlog/<task-file> tasks/done/<task-file>` to stage the move.
      - if the move was done manually, run `git rm tasks/integrator-backlog/<task-file>` and `git add tasks/done/<task-file>`.
-   - Remove `reviews/<ID>-*.md` from `main` if present.
+   - Remove `reviews/<ID>-*.md` from `<base>` if present.
      - use `git rm reviews/<ID>-*.md` to stage removals.
    - `git add tasks/done/<task-file> && git commit -m "integrator: merged <ID>"`
 4. **Cleanup**:
@@ -132,5 +137,6 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 5. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 6. **EXIT**: After running the integrator commit above, state "Task <ID> merged successfully" and stop.

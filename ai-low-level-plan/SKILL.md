@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -62,6 +63,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Git worktrees
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
 
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
@@ -114,14 +119,18 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
   - 3–7 steps ordered for incremental commits (scaffold → core logic → wiring → polish).
 - **Plan: Logging / observability**
   - What to log, at what level, and what identifiers to include (request IDs, task IDs).
+  - All user-facing functionality must have logging (e.g. there must be logging for every action caused by a keyboard shortcut/mouse click/background task)
 - **Plan: Documentation**
   - Must list updates to `ARCHITECTURE.md` (root), `README.md`, `MANUAL.md`, and any subdir `ARCHITECTURE.md` for touched areas.
   - If a touched subdirectory lacks `ARCHITECTURE.md`, include a step to add it.
 - **Plan: Tests**
   - Unit/integration/e2e coverage: what to assert and what fixtures/mocks are needed.
+  - Ensure all added user-facing functionality is documented in MANUAL.md.
+  - Ensure that all added user-facing functionality is tested.
 - **Plan: Risk analysis**
   - Parallel conflicts (files/interfaces) and how to avoid them (adapters, flags, sequencing).
   - Failure modes (silent corruption, partial writes, retry storms) and mitigations.
+  - List existing components/functionality that could regress if plan is implemented without care.
 
 ### [/low-level-plan] LOGIC
 - Task ID: <ID> (from user input)
@@ -130,7 +139,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
    - Read `Deps:` from `tasks/todo/<ID>_*.md`.
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
 1. **Identify**: Select task ID <ID> (or infer the highest priority task).
-   - `git checkout main` (to read task files)
+   - `git checkout <base>` (to read task files)
 2. **Research**: Read relevant source files to understand the architecture.
 3. **Draft**: Append the implementation plan to the task file (replace the `Plan:` placeholder if present).
 4. **Move and commit**:
@@ -142,5 +151,6 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 5. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 6. **EXIT**: After running the plan commit above, state "Next step: '/execute <ID>'." and stop.

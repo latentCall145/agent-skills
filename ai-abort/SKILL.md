@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -63,6 +64,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
 
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
+
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
 - Trigger (any one is enough):
@@ -91,14 +96,14 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Remove the `cr/<ID>` worktree and branch.
 
 ### RESTRICTIONS (CRITICAL)
-- **NO MERGING**: You must NOT merge branches into main.
+- **NO MERGING**: You must NOT merge branches into `<base>`.
 - **SCOPE**: Only touch the task file for this ID, review files for this ID, and the `cr/<ID>` branch/worktree.
-- **MAIN ONLY**: Edit task files and reviews on `main`.
+- **BASE ONLY**: Edit task files and reviews on `<base>`.
 
 ### [/abort] LOGIC
 Task ID: <ID> (from user input)
 0. **Locate**:
-   - `git checkout main`
+   - `git checkout <base>`
    - Find `tasks/code-backlog/<ID>_*.md`, `tasks/review-backlog/<ID>_*.md`, `tasks/review-fix-backlog/<ID>_*.md`, `tasks/integrator-backlog/<ID>_*.md`, or `tasks/todo/<ID>_*.md`.
    - If only `tasks/done/<ID>_*.md` exists, stop and report that the task is already merged.
 1. **Worktree cleanup**:
@@ -107,7 +112,7 @@ Task ID: <ID> (from user input)
 2. **Branch cleanup**:
    - If the branch exists, delete it: `git branch -D cr/<ID>`.
 3. **Review cleanup**:
-   - Delete `reviews/<ID>-*.md` on `main` if present.
+   - Delete `reviews/<ID>-*.md` on `<base>` if present.
 4. **Reset task file**:
    - Move the task file to `tasks/todo/` (use `git mv` if needed).
    - Set `Review-Round: 0`.
@@ -118,5 +123,6 @@ Task ID: <ID> (from user input)
 6. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 7. **EXIT**: After running the abort commit above, state "Task <ID> aborted and reset to TODO." and stop.

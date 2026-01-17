@@ -29,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -62,6 +63,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Git worktrees
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
 
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
@@ -98,8 +103,8 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Use the existing `cr/<ID>` worktree; create it if missing.
 
 ### RESTRICTIONS (CRITICAL)
-- **ISOLATION**: Use the `cr/<ID>` worktree for code changes; update task files on `main`.
-- **NO MERGING**: You must NOT merge your branch into main.
+- **ISOLATION**: Use the `cr/<ID>` worktree for code changes; update task files on `<base>`.
+- **NO MERGING**: You must NOT merge your branch into `<base>`.
 - **SCOPE**: Apply only review feedback; do not add new features.
 
 ### [/review-fix] LOGIC
@@ -124,5 +129,6 @@ Apply review feedback for task ID: <ID> (from user input)
 7. **Staging check**:
    - Ensure all modified, moved, or deleted files are tracked.
    - Use `git status -s` and stage each file explicitly; do not use `git add .`.
+   - Ensure all files touched by this skill are committed before exiting.
    - If any changes remain unstaged, stop and fix before exiting.
 8. **EXIT**: After running the review-fix commit above, state "Next step: '/review <ID>'" and stop.

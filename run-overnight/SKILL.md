@@ -1,17 +1,18 @@
 ---
 name: run-overnight
-description: Autonomous-only skill (AI-Loop protocol) that drains the todo backlog by running low-level plan -> execute -> review -> review-fix (as needed) -> integrate in a loop, aborting tasks that cannot be integrated. Reserved for AI autonomous coding; do not use for human+AI. No arguments.
+description: AI-Loop protocol that drains the todo backlog by running low-level plan -> execute -> review -> review-fix (as needed) -> integrate in a loop, aborting tasks that cannot be integrated. Allowed in human+AI sessions only with explicit user permission. No arguments.
 metadata:
   short-description: Autonomous overnight backlog runner
 ---
 
 # Run Overnight
 
-This skill is reserved for AI autonomous coding workflows. Do not use for human+AI.
+This skill is reserved for AI autonomous coding workflows. It may be used in human+AI sessions only when the user explicitly grants permission to run an autonomous AI-Loop session.
 
 ## Usage
 - skills have no arguments.
 - if the user provides constraints, follow them; otherwise use the default workflow below.
+- if in a human+AI session, proceed only after explicit user permission to run an autonomous AI-Loop session.
 
 # Shared protocol (applies to all agents unless stated otherwise)
 
@@ -28,6 +29,7 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 ### Task file format
 - Path: `tasks/<state>/<ID>_<summary>.md`
 - **Task ID:** `<topic>-<number>` where topic is alphanumeric and number is an integer without padding
+- **Context:** user perspective of what they want and why (equivalent to a coding agent request)
 - **Review-Round:** integer, 0 before first submission; set to 1 on first submission; increment on resubmission
 - **Owner:** (blank until claimed)
 - **Deps:** [ID1, ID2] (or none)
@@ -62,6 +64,10 @@ This skill is reserved for AI autonomous coding workflows. Do not use for human+
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
 
+### Base branch
+- The default base branch is `main`.
+- If the user specifies a different base branch, use it everywhere `main` appears in commands, policies, and examples.
+
 ### Postmortems
 - Any **code-touching** agent (Executor, Integrator, Refactor) must append to `POSTMORTEMS.md` when encountering an especially tricky bug.
 - Trigger (any one is enough):
@@ -91,73 +97,16 @@ or until all currently unblocked todo tasks have been aborted earlier in this se
 - unblocked task: all `Deps:` exist and are in `tasks/done/`.
 - aborted in session: a task explicitly aborted by this run; do not retry it.
 
-## Run loop
-1. initialize an empty set of aborted task ids for this session.
-2. repeat:
-   - list tasks in `tasks/todo/`.
-   - filter to unblocked tasks.
-   - exclude any task ids already aborted in this session.
-   - if no unblocked tasks remain:
-     - stop.
-   - process each unblocked todo task in priority order (P0, then P1, then P2, then none).
-3. stop only when:
-   - `tasks/todo/` is empty, or
-   - every currently unblocked todo task is already in the aborted set.
-
-## Per-task workflow (end-to-end)
-
-### Step 1: low-level plan
-- read `tasks/todo/<ID>_*.md` and check dependencies.
-- if blocked, skip this task for now.
-- read relevant source files to understand architecture.
-- append a concrete plan to the task file using the standard plan structure.
-- move the task file to `tasks/code-backlog/`.
-- set `Review-Round: 0` if missing.
-- commit the plan change on `main`.
-
-### Step 2: execute
-- only proceed if the task has a non-placeholder plan.
-- claim by creating `cr/<ID>` and a dedicated worktree.
-- update owner/touches/FILE-LOCK in `tasks/code-backlog/` on `main` and commit.
-- implement the plan in the worktree.
-- add at least one meaningful test covering acceptance criteria.
-- update docs (`ARCHITECTURE.md`, `README.md`, `MANUAL.md`, and subdir `ARCHITECTURE.md`).
-- commit implementation in the worktree.
-- move the task file to `tasks/review-backlog/`, set `Review-Round: 1` if missing or 0, and commit on `main`.
-
-### Step 3: review loop
-- review the CR in the worktree against the plan and acceptance criteria.
-- if only NITs remain, approve.
-- if blocking issues remain after round 2, update the plan to address the failure mode.
-- if review round >= 4 and blocking issues remain, mark "HUMAN-REVIEW REQUIRED" and treat as non-integrable.
-- on approve: move task to `tasks/integrator-backlog/` and commit review.
-- on request changes: move task to `tasks/review-fix-backlog/` and commit review.
-
-### Step 4: review-fix (only if requested changes)
-- if `Review-Round >= 4`, treat as non-integrable.
-- update task file to mark ownership and commit on `main`.
-- apply reviewer feedback in the CR worktree only.
-- update tests/docs as needed; commit in the worktree.
-- move the task file to `tasks/review-backlog/`, increment `Review-Round`, and commit on `main`.
-- return to Step 3 (review loop).
-
-### Step 5: integrate
-- only integrate when the task is in `tasks/integrator-backlog/`.
-- verify CI/tests for `cr/<ID>`.
-- merge `cr/<ID>` into `main` using `--no-ff` unless repo prefers rebases.
-- move task file to `tasks/done/` and remove any review files.
-- remove worktree and branch after successful merge.
-
-## Abort rules (non-integrable tasks)
-Abort a task and add its id to the aborted set if any of the following occurs:
-- review reports "HUMAN-REVIEW REQUIRED".
-- review-fix is blocked by `Review-Round >= 4`.
-- integration fails due to conflicts that require a manual human decision.
-- any step explicitly stops and cannot proceed under its own restrictions.
-
-When aborting:
-- move the task back to `tasks/todo/` with a placeholder plan.
-- reset `Review-Round` to 0 and clear owner/touches/FILE-LOCK.
-- delete review files for the task.
-- remove the `cr/<ID>` worktree and branch.
-- commit the abort on `main`.
+## [/run-overnight] LOGIC
+- 0: Until all backlog tasks are either completed (`tasks/todo/` is empty) or aborted (all unblocked todo task is in aborted set):
+   - 1: run the AI-Loop low-level plan skill to make an implementation plan for one of the backlog tasks, with priority to tasks marked with P0 -> P1 -> P2 -> none.
+   - 2: run the AI-Loop execute skill to code up the plan in a feature branch.
+   - 3: run the AI-Loop review skill to ensure the feature branch adheres to the implementation plan and does not cause any regressions.
+   - 4: If the review requested changes, run the AI-Loop review-fix skill to fix any issues, and go back to step 3.
+   - 5: If the review approved, run the AI-Loop integrate skill to merge the feature branch to the base branch.
+   - Bonus: If any of the below occurs, run the AI-Loop abort skill to cancel the branch.
+      - review reports "HUMAN-REVIEW REQUIRED".
+      - review-fix is blocked by `Review-Round >= 4`.
+      - integration fails due to conflicts that require a manual human decision.
+      - any step explicitly stops and cannot proceed under its own restrictions.
+   - Ensure all files touched by this skill are committed before exiting.
