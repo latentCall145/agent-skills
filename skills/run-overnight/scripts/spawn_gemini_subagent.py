@@ -22,7 +22,7 @@ def main():
         "When finished, provide a concise summary of your work and the outcome (COMPLETED or ABORTED)."
     )
 
-    cmd = ["gemini", "--yolo"]
+    cmd = ["gemini", "--yolo", "--include-directories", os.path.dirname(args.working_dir)]  # parent dir for main project to allow for worktrees (assumes we're in base branch worktree already
 
     if args.model:
         cmd.extend(["--model", args.model])

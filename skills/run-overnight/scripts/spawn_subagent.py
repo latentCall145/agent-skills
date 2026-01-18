@@ -26,6 +26,7 @@ def main():
         "codex", "exec",
         "--dangerously-bypass-approvals-and-sandbox",
         "--cd", args.working_dir,
+        "--add-dir", os.path.dirname(args.working_dir)  # parent dir for main project to allow for worktrees (assumes we're in base branch worktree already
     ]
 
     if args.model:
