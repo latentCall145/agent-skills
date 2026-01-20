@@ -73,8 +73,8 @@ metadata:
 - NITs are non-blocking and must not be escalated unless new evidence appears.
 - No new NITs after round 1 unless code changed materially.
 - If only NITs remain, output `APPROVE`.
-- If `Review-Round == 2` and blocking issues remain, update the plan to fix the root cause before requesting changes.
-- If `Review-Round >= 4` and blocking issues remain, output `REQUEST-CHANGES` with "HUMAN-REVIEW REQUIRED" and stop.
+- If `Review-Round` equals 2, 4, or 6, and blocking issues remain, update the plan to fix the root cause before requesting changes.
+- If `Review-Round >= 8` and blocking issues remain, output `REQUEST-CHANGES` with "HUMAN-REVIEW REQUIRED" and stop.
 
 
 ### RESTRICTIONS (CRITICAL)
@@ -92,7 +92,7 @@ metadata:
    - Read `tasks/review-backlog/<ID>_*.md` to find `Review-Round`.
 2. **Evaluate**: Check against acceptance criteria and plan section in `tasks/review-backlog/<ID>_*.md`.
    - Review diffs/tests in that worktree.
-   - If `Review-Round == 2` and blocking issues remain, update plan to address failure mode (keep existing plan structure).
+   - If `Review-Round` equals 2, 4, or 6, and blocking issues remain, update plan to address failure mode (keep existing plan structure).
 3. **Report**:
    - In `cr/<ID>` worktree, `write_file` to `reviews/<ID>-<reviewer>.md`.
    - `git add reviews/<ID>-<reviewer>.md && git commit -m "review: <ID> feedback"` (in the worktree).

@@ -89,6 +89,7 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
 - To run a specific skill for a task, use the `scripts/spawn_subagent.py` script.
 - This allows `run-overnight` to delegate the actual work to a fresh Codex instance specialized for that skill.
 - The `run-overnight` skill is responsible for providing the prompt that defines the subagent's goal and the expected completion message.
+- **Important**: `spawn_subagent.py` and `spawn_gemini_subagent.py` may take a while (> 2 hours). Do not give short timeouts for them.
 - Example usage:
   ```bash
   python3 run-overnight/scripts/spawn_subagent.py \
@@ -102,9 +103,9 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
 ## [/run-overnight] LOGIC
 - 0: Until all backlog tasks are either completed (`tasks/todo/` is empty) or aborted (all unblocked todo task is in aborted set):
    - 1: use `spawn_subagent.py` to run the `ai-low-level-plan` skill to make an implementation plan for one of the backlog tasks, with priority to tasks marked with P0 -> P1 -> P2 -> none.
-   - 2: use `spawn_subagent.py` to run the `ai-execute` skill to code up the plan in a feature branch.
+   - 2: use `gemini_spawn_subagent.py` to run the `ai-execute` skill to code up the plan in a feature branch.
    - 3: use `spawn_subagent.py` to run the `ai-review` skill to ensure the feature branch adheres to the implementation plan and does not cause any regressions.
-   - 4: If the review requested changes, use `spawn_subagent.py` to run the `ai-review-fix` skill to fix any issues, and go back to step 3.
+   - 4: If the review requested changes, use `gemini_spawn_subagent.py` to run the `ai-review-fix` skill to fix any issues, and go back to step 3.
    - 5: If the review approved, use `spawn_subagent.py` to run the `ai-integrate` skill to merge the feature branch to the base branch.
    - Bonus: If any of the below occurs, use `spawn_subagent.py` to run the `ai-abort` skill to cancel the branch.
       - review reports "HUMAN-REVIEW REQUIRED".

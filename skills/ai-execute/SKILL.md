@@ -24,6 +24,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project/<base>`, worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -61,6 +62,7 @@ Task ID: <ID> (from user input)
    - `git checkout <base>`
    - `git pull`
    - `git worktree add -b cr/<ID> ../cr-<ID> <base>`
+      - **CRITICAL**: if you are unable to make this worktree or make it in the wrong folder, tell me the FULL command you ran, the error you received, and any permissions you have. Then, ABORT. 
    - In `<base>` branch, update task file in `tasks/code-backlog/` with owner/locks.
    - `git add tasks/code-backlog/<task-file> && git commit -m "executor: claim <ID>"`
 2. **Implement**: after running above executor claim commit, checkout to worktree and write code and tests.

@@ -72,7 +72,7 @@ Apply review feedback for task ID: <ID> (from user input)
    - Read `Deps:` from `tasks/review-fix-backlog/<ID>_*.md`.
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
 1. **Claim**:
-   - If `Review-Round >= 4`, stop and request human escalation.
+   - If `Review-Round >= 8`, stop and request human escalation.
    - Read `tasks/review-fix-backlog/<ID>_*.md` to get `Review-Round`.
    - Update the task file in `tasks/review-fix-backlog/` to set owner.
    - `git add tasks/review-fix-backlog/<task-file> && git commit -m "review-fix: claim <ID>"`
