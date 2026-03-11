@@ -1,0 +1,4 @@
+interface:
+  display_name: "Debloat"
+  short_description: "Simplify code with confirmed scope and LOC tracking"
+  default_prompt: "Use $debloat to simplify the implementation in <target>; first confirm the exact scope and restrictions with me, then report the post-pre-commit line-count delta."

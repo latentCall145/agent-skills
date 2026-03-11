@@ -24,6 +24,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -41,7 +42,7 @@ metadata:
 - Resolve conflicts conservatively; if semantic conflicts arise, push back to executor with a minimal, actionable patch suggestion.
 
 ### Verification
-- Run integration/e2e suites where relevant.
+- Run the full test suite every time; if there is no test/CI setup, proceed without it.
 - Sanity-check migrations, feature flags, rollback paths.
 - Confirm logs/metrics won’t explode cardinality and retry logic won’t create storms.
 
@@ -50,11 +51,11 @@ metadata:
   - move it to `tasks/done/`
   - remove stale `FILE-LOCK`s
   - add follow-up tasks if discovered during integration
-- Ensure `reviews/` folder is excluded/removed during merge to `<base>` to keep it clean.
+- Ensure `reviews/` folder is excluded/removed during merge to `<base>` to keep it clean, even if it already exists on `<base>`.
 - Remove the local `cr/<ID>` worktree and branch after merge.
 
 ### RESTRICTIONS (CRITICAL)
-- **NO NEW FEATURES**: Do not write code. Only resolve merge conflicts.
+- **NO NEW FEATURES**: Don't implement features unrelated to fixing merge conflicts and failed tests.
 - **BASE BRANCH PROTECTION**: `git push --force` is STRICTLY FORBIDDEN.
 - **ABORT ON CONFLICT**: If logic conflicts are complex, `git merge --abort` and fail the task.
 - **ISOLATION**: The `reviews/` folder MUST NEVER be committed to the `<base>` branch.
@@ -66,10 +67,12 @@ metadata:
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
 1. **Verify**: Ensure CI/Tests pass for `cr/<ID>`.
 2. **Merge**:
+   - `cd ./<base>`
    - `git checkout <base>`
    - `git pull`
    - `git merge --no-ff --no-commit cr/<ID>`
    - **Crucial**: `git rm -rf reviews/` to ensure review artifacts from the CR branch do not enter the `<base>` branch.
+   - If merge fails after all reasonable conflict-fix attempts, abort with a clear error message describing the failure.
 3. **Finalize**:
    - Move `tasks/integrator-backlog/<task-file>` to `tasks/done/`.
      - use `git mv tasks/integrator-backlog/<task-file> tasks/done/<task-file>` to stage the move.

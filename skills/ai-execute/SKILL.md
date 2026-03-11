@@ -24,7 +24,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
-- You are currently in `.../project/<base>`, worktree <wt> should be located in `.../project/<wt>`.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -48,9 +48,10 @@ metadata:
 ## [EXECUTOR SUBAGENT]
 
 ### RESTRICTIONS (CRITICAL)
-- **ISOLATION**: Use `cr/<ID>` worktree for code changes; update task files on `<base>`.
+- **ISOLATION**: Use existing `cr/<ID>` worktree for code and task file changes.
 - **NO MERGING**: You must NOT merge your branch into `<base>`.
 - **SCOPE**: Implement only what is in plan section of task file.
+ - **SUBAGENT OUTPUTS**: Store and commit subagent output files on the CR branch.
 
 ### [/execute] LOGIC
 Task ID: <ID> (from user input)
@@ -58,14 +59,11 @@ Task ID: <ID> (from user input)
    - Read `Deps:` from `tasks/code-backlog/<ID>_*.md`.
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
    - If task file lacks a `Plan:` section or still a placeholder, stop and request low-level planning.
-1. **Setup**: Claim task <ID>, create `cr/<ID>` worktree.
-   - `git checkout <base>`
-   - `git pull`
-   - `git worktree add -b cr/<ID> ../cr-<ID> <base>`
-      - **CRITICAL**: if you are unable to make this worktree or make it in the wrong folder, tell me the FULL command you ran, the error you received, and any permissions you have. Then, ABORT. 
-   - In `<base>` branch, update task file in `tasks/code-backlog/` with owner/locks.
-   - `git add tasks/code-backlog/<task-file> && git commit -m "executor: claim <ID>"`
-2. **Implement**: after running above executor claim commit, checkout to worktree and write code and tests.
+   - If the plan does not explicitly cover docs/tests/logs changes, stop and request a plan update.
+1. **Setup**: Verify the `cr/<ID>` worktree exists (created during `/low-level-plan`).
+   - If missing, stop and request `/low-level-plan <ID>`.
+2. **Implement**: checkout to worktree (`cd ./<worktree>`) and write code and tests.
+   - **CRITICAL**: if you cannot write code/tests in the worktree, there is a problem. Explain your actions (e.g. what directory you were in, commands you ran, etc.), and ABORT. Some permissions are broken. 
    - Follow task file's implementation plan (`tasks/code-backlog/<ID>_*.md`).
    - Prefer additive/backwards-compatible changes to reduce integration risk.
    - Add tests covering acceptance criteria.
@@ -74,9 +72,9 @@ Task ID: <ID> (from user input)
    - Keep functions small and testable; isolate side effects.
 3. **Commit**: `git add <paths> && git commit -m "feat: <ID> implementation"` in worktree.
 4. **Submit**:
-   - Move task file to `tasks/review-backlog/`.
+   - Move task file to `tasks/review-backlog/` in the `cr/<ID>` worktree.
    - Set `Review-Round: 1` if missing or `0` (first submission).
-   - `git add tasks/review-backlog/<task-file> && git commit -m "executor: submit <ID> for review"`
+   - `git add tasks/review-backlog/<task-file> && git commit -m "executor: submit <ID> for review"` (in the worktree).
 5. **Staging check**:
    - Track and commit all modified, moved, or deleted files.
    - Stage files explictly: Use `git status -s`, not `git add .`.

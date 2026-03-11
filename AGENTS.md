@@ -5,7 +5,7 @@ Before writing ANY code:
 - read other related files to emulate their coding style.
 
 After writing code:
-- re-read your additions and consider if it can be reduced to a simpler. The fewer lines, the better.
+- re-read your additions and consider if it can be reduced to something simpler. The fewer lines, the better.
 
 Coding style:
 - Use PEP8 formatting.
@@ -13,6 +13,11 @@ Coding style:
 - Inline comments (that you add yourself) should be in lowercase.
 - If the line is sufficiently short, prefer inline comments.
 - Assume that inputs are pre-validated.
+- Add docstrings to any new functions you introduce.
+- Prefer abstractions that eliminate repeated logic at the root cause over helper functions that merely relocate duplication.
+- A good abstraction usually makes new cases data-driven or declarative. A bad abstraction usually adds wrappers/helpers while leaving the same branching structure intact.
+- Do not add a helper function unless it meaningfully reduces total code, clarifies an invariant, or is reused in a real way.
+- If behavior depends on operator/category metadata, prefer representing that metadata explicitly on an object rather than inferring it repeatedly from names, signatures, or fallback maps.
 
 # Code Style Examples
 ## Example 1
@@ -170,10 +175,10 @@ torch.cuda.nvtx.range_pop()
 - the "warmup" comment was inlined
 
 ## Example 3
-### Prompt 
+### Prompt
 implement `longest_equal_frequency_subarray(arr: list[int])`. A simple implementation is fine, just loop over all start and end indexes, get the frequency maps for each pair, and check if the min equals the max.
 
-## Bad Code
+### Bad Code
 ```py
 def longest_equal_frequency_subarray(arr: list[int]):
     n = len(arr)
@@ -214,7 +219,7 @@ def longest_equal_frequency_subarray(arr: list[int]):
 
 ### Improvements
 - Only included for comments for logic that may confuse a reader at first glance
-r Removed needless whitespace
+- Removed needless whitespace
 - Inlined comments
 
 ## Example 4
@@ -302,3 +307,61 @@ if __name__ == "__main__":
 ### Improvements
 - Minimal comments kept (to mark the start of different logical sections, not just state what the code is doing)
 - replaced `device=torch.device(...)` to `cuda` where `device` is needed (the prompt clearly states the benchmark is for my GPU, so it redundant to allow a CPU device)
+
+## Good Abstractions
+The goal is not to add more helpers. The goal is to model the repeated concept directly so the repeated logic disappears.
+
+A good abstraction:
+- reduces both line count and conceptual duplication
+- turns repeated conditionals into data or metadata
+- lets multiple call sites share one representation of the same concept
+- removes fallback maps, string-matching, or signature-inspection code that only exists because the concept is not modeled explicitly
+
+A bad abstraction:
+- adds one-off helper functions that merely move the same branching elsewhere
+- keeps the same dispatch structure but hides it behind wrappers
+- increases the number of names in the file without deleting the underlying duplication
+
+### Mini Case Study: `SubOp`
+In a dispatch-heavy interpreter, operator behavior may be repeated across places like `tensor_tensor`, `tensor_reduce`, `tensor_scalar`, `activation`, and patch registration.
+
+Bad pattern:
+- infer operator category from names like `"bitwise_"` or `"logical_"`
+- retry different call signatures in helper functions
+- maintain fallback dispatch tables in multiple functions
+- write one wrapper function per operator (`add`, `subtract`, `multiply`, etc.)
+
+Better pattern:
+- represent operator metadata directly in one object
+
+```py
+class SubOp:
+    def __init__(self, np_op, is_bitwise, is_reducible, name=None):
+        self._op = np_op
+        self.is_bitwise = is_bitwise
+        self.is_reducible = is_reducible
+        self.name = np_op.__name__ if name is None else name
+        self.num_args = len(inspect.signature(np_op).parameters)
+
+    def _run(self, *args):
+        return self._op(*args[: self.num_args])
+
+    def __call__(self, *args, **kwargs):
+        raise TypeError(_ERR_BINARY_TENSOR_OP)
+```
+
+Why this is good:
+- `tensor_tensor` can use `op.is_bitwise` and `op._run(lhs, rhs)` directly
+- `tensor_reduce` can use `op.is_reducible` directly
+- `tensor_scalar` can share the same operator object instead of reconstructing dispatch behavior
+- patch registration becomes declarative:
+
+```py
+set_attr(nl, "add", SubOp(np.add, False, True))
+set_attr(nl, "logical_or", SubOp(np.logical_or, True, True))
+set_attr(nl, "sqrt", SubOp(np.sqrt, False, False))
+```
+
+This is the kind of compartmentalization to prefer:
+- one small abstraction that deletes repeated logic in multiple places
+- not several helpers that preserve the same root duplication

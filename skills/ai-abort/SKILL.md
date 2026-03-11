@@ -41,6 +41,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -64,6 +65,7 @@ metadata:
 ### [/abort] LOGIC
 Task ID: <ID> (from user input)
 0. **Locate**:
+   - `cd ./<base>`
    - `git checkout <base>`
    - Find `tasks/code-backlog/<ID>_*.md`, `tasks/review-backlog/<ID>_*.md`, `tasks/review-fix-backlog/<ID>_*.md`, `tasks/integrator-backlog/<ID>_*.md`, or `tasks/todo/<ID>_*.md`.
    - If only `tasks/done/<ID>_*.md` exists, stop and report that the task is already merged.
@@ -73,6 +75,7 @@ Task ID: <ID> (from user input)
    - If branch exists, delete it: `git branch -D cr/<ID>`.
 3. **Reset task file**:
    - Move task file to `tasks/todo/`.
+     - use `git mv tasks/<state>/<task-file> tasks/todo/<task-file>`.
    - Set `Review-Round: 0`.
    - Clear `Owner`, `Touches`, and all `FILE-LOCK` entries.
    - Replace `Plan:` section with `Plan: TBD (low-level plan)`.

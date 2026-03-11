@@ -41,6 +41,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -88,6 +89,8 @@ metadata:
   - Unit/integration/e2e coverage: what to assert and what fixtures/mocks are needed.
   - Document all added user-facing functionality in MANUAL.md.
   - Test all added user-facing functionality.
+- **Plan completeness**
+  - Plans must explicitly specify required docs/tests/logs changes; missing entries are treated as plan defects.
 - **Plan: Risk analysis**
   - Parallel conflicts (files/interfaces) and how to avoid them (adapters, flags, sequencing).
   - Failure modes (silent corruption, partial writes, retry storms) and mitigations.
@@ -99,17 +102,21 @@ metadata:
 0. **Dependency check**:
    - Read `Deps:` from `tasks/todo/<ID>_*.md`.
    - If any dependency task is missing or not present in `tasks/done/`, stop and report blocked.
-1. **Identify**: Select task ID <ID> (or infer highest priority task).
-   - `git checkout <base>` (to read task files)
-2. **Research**: Read relevant source files to understand architecture.
-3. **Draft**: Append implementation plan to task file (replace `Plan:` placeholder if present).
-4. **Move and commit**:
-   - Move `tasks/todo/<ID>_*.md` to `tasks/code-backlog/`.
-     - use `git mv tasks/todo/<task-file> tasks/code-backlog/<task-file>` to stage move.
-     - if move done manually, run `git rm tasks/todo/<task-file>` and `git add tasks/code-backlog/<task-file>`.
+1. **Setup**: Claim task <ID>, create `cr/<ID>` worktree.
+   - `cd ./<base>`
+   - `git checkout <base>`
+   - `git pull`
+   - Move task file to `tasks/code-backlog/` on `<base>` and commit it.
+   - `git worktree add -b cr/<ID> ../cr-<ID> <base>`
+      - **CRITICAL**: if you are unable to make this worktree or make it in the wrong folder, tell me the FULL command you ran, the error you received, and any permissions you have. Then, ABORT.
+   - Run remaining steps in `./cr-<ID>` (from project root).
+2. **Identify**: Select task ID <ID> (or infer highest priority task).
+3. **Research**: Read relevant source files from `./cr-<ID>` to understand architecture.
+4. **Draft**: Append implementation plan to task file (replace `Plan:` placeholder if present) in `./cr-<ID>`.
+5. **Commit**:
    - Set `Review-Round: 0` if missing.
-   - `git add tasks/code-backlog/<task-file> && git commit -m "plan: <ID>"`
-5. **Staging check**:
+   - `git add tasks/code-backlog/<task-file> && git commit -m "plan: <ID>"` (in `./cr-<ID>`).
+6. **Staging check**:
    - Track and commit all modified, moved, or deleted files.
    - Stage files explictly: Use `git status -s`, not `git add .`.
-6. **EXIT**: After committing all files, state "Next step: '/execute <ID>'." and stop.
+7. **EXIT**: After committing all files, state "Next step: '/execute <ID>'." and stop.

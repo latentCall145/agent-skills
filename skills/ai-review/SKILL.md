@@ -41,6 +41,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -67,6 +68,7 @@ metadata:
 - Use explicit tags: `BLOCKING`, `NIT`, `QUESTION`.
 - Provide concrete fixes (what/where) and call out any missing tests/docs.
 - Output should end with one of: `APPROVE` or `REQUEST-CHANGES`.
+ - Review files must be written as `reviews/<ID>-round-<REVIEW ROUND>.md`.
 
 ### Review cycle guardrails
 - Read `Review-Round` from the task file in `tasks/review-backlog/`.
@@ -87,17 +89,19 @@ metadata:
 0. **Dependency check**:
    - Read `Deps:` from `tasks/review-backlog/<ID>_*.md`.
    - If any dependency task missing or not present in `tasks/done/`, stop and report blocked.
+   - Do not commit any task updates to `<base>` in this skill.
 1. **Inspect**: Checkout `cr/<ID>` and review diffs/tests.
-   - Use existing `../cr-<ID>`; if missing: `git worktree add ../cr-<ID> cr/<ID>`
+   - Use existing `./cr-<ID>`; if missing, `cd ./<base>` then run `git worktree add ../cr-<ID> cr/<ID>`.
    - Read `tasks/review-backlog/<ID>_*.md` to find `Review-Round`.
 2. **Evaluate**: Check against acceptance criteria and plan section in `tasks/review-backlog/<ID>_*.md`.
    - Review diffs/tests in that worktree.
-   - If `Review-Round` equals 2, 4, or 6, and blocking issues remain, update plan to address failure mode (keep existing plan structure).
+   - If `Review-Round` equals 2, 4, or 6, and blocking issues remain, update plan to address failure mode (keep existing plan structure) and commit the plan update on the CR branch.
 3. **Report**:
-   - In `cr/<ID>` worktree, `write_file` to `reviews/<ID>-<reviewer>.md`.
-   - `git add reviews/<ID>-<reviewer>.md && git commit -m "review: <ID> feedback"` (in the worktree).
-   - In `<base>` branch, move task file to `tasks/integrator-backlog/` if approved, or `tasks/review-fix-backlog/` if requesting changes.
-   - `git add tasks/ && git commit -m "review: <ID> status update"` (on the `<base>` branch).
+   - In `cr/<ID>` worktree, `write_file` to `reviews/<ID>-round-<REVIEW ROUND>.md`.
+   - `git add reviews/<ID>-round-<REVIEW ROUND>.md && git commit -m "review: <ID> feedback"` (in the worktree).
+   - In `cr/<ID>` worktree, move task file to `tasks/integrator-backlog/` if approved, or `tasks/review-fix-backlog/` if requesting changes.
+     - use `git mv tasks/review-backlog/<task-file> tasks/integrator-backlog/<task-file>` or `git mv tasks/review-backlog/<task-file> tasks/review-fix-backlog/<task-file>`.
+   - `git add tasks/ && git commit -m "review: <ID> status update"` (in the worktree).
    - Use chat only if committing is impossible.
 4. **Staging check**:
    - Track and commit all modified, moved, or deleted files.

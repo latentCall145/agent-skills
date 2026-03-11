@@ -63,6 +63,7 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
 ### Git worktrees
 - Each code-changing agent works in a dedicated **git worktree** per CR branch to avoid local collisions.
 - Worktrees prevent local file clobbering; they do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -99,13 +100,19 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
     --output-file "subagent_result.txt"
   ```
 - The `run-overnight` skill should monitor the exit code and the content of the `output-file` to determine the next step in the logic.
+- If the `output-file` matches `subagent*.txt`, move it into `.subagents/` before staging/committing.
+  - For low-level-plan, execute, review, review-fix: move into the CR worktree and commit on the CR branch.
+  - For integrate: move into `<base>` and commit as part of the integration merge commit.
+  - `mkdir -p .subagents`
+  - `git mv subagent*.txt .subagents/` (or `mv` + `git add .subagents/` if untracked)
 
 ## [/run-overnight] LOGIC
 - 0: Until all backlog tasks are either completed (`tasks/todo/` is empty) or aborted (all unblocked todo task is in aborted set):
+   - the "aborted set" is in-memory within the run-overnight agent for this run only.
    - 1: use `spawn_subagent.py` to run the `ai-low-level-plan` skill to make an implementation plan for one of the backlog tasks, with priority to tasks marked with P0 -> P1 -> P2 -> none.
-   - 2: use `gemini_spawn_subagent.py` to run the `ai-execute` skill to code up the plan in a feature branch.
+   - 2: use `spawn_subagent.py` to run the `ai-execute` skill to code up the plan in a feature branch.
    - 3: use `spawn_subagent.py` to run the `ai-review` skill to ensure the feature branch adheres to the implementation plan and does not cause any regressions.
-   - 4: If the review requested changes, use `gemini_spawn_subagent.py` to run the `ai-review-fix` skill to fix any issues, and go back to step 3.
+   - 4: If the review requested changes, use `spawn_subagent.py` to run the `ai-review-fix` skill to fix any issues, and go back to step 3.
    - 5: If the review approved, use `spawn_subagent.py` to run the `ai-integrate` skill to merge the feature branch to the base branch.
    - Bonus: If any of the below occurs, use `spawn_subagent.py` to run the `ai-abort` skill to cancel the branch.
       - review reports "HUMAN-REVIEW REQUIRED".
@@ -113,3 +120,6 @@ This skill is reserved for AI autonomous coding workflows. It may be used in hum
       - integration fails due to conflicts that require a manual human decision.
       - any step explicitly stops and cannot proceed under its own restrictions.
    - Ensure all files touched by this skill are committed before exiting.
+     - this includes subagent outputs, task moves, and changes in base repo.
+     - commit to the CR branch except integrate and the initial task move in low-level-plan.
+     - for low-level-plan: make the base-branch task move commit first, then create the CR worktree.

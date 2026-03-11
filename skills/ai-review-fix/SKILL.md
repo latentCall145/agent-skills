@@ -41,6 +41,7 @@ metadata:
 
 ### Git worktrees
 - Worktrees do **not** prevent logical conflicts; use `Touches` and `FILE-LOCK` to coordinate.
+- You are currently in `.../project`, base worktree is `.../project/<base>`, and worktree <wt> should be located in `.../project/<wt>`.
 
 ### Base branch
 - The default base branch is `main`.
@@ -53,7 +54,7 @@ metadata:
 **Mission:** apply reviewer feedback to an existing Change Request and resubmit.
 
 ### Intake
-- Review feedback from `reviews/<ID>-<reviewer>.md`; use chat only if the file is missing.
+- Review feedback from `reviews/<ID>-<reviewer>.md` in the `cr/<ID>` worktree; use chat only if the file is missing.
 - If feedback is unclear, ask for clarification and stop.
 
 ### Fix responsibilities
@@ -62,7 +63,7 @@ metadata:
 - Keep scope limited to review items; open a task file in `tasks/todo/` if new work is discovered.
 
 ### RESTRICTIONS (CRITICAL)
-- **ISOLATION**: Use the `cr/<ID>` worktree for code changes; update task files on `<base>`.
+- **ISOLATION**: Use the `cr/<ID>` worktree for code and task file changes.
 - **NO MERGING**: You must NOT merge your branch into `<base>`.
 - **SCOPE**: Apply only review feedback; do not add new features.
 
@@ -74,15 +75,17 @@ Apply review feedback for task ID: <ID> (from user input)
 1. **Claim**:
    - If `Review-Round >= 8`, stop and request human escalation.
    - Read `tasks/review-fix-backlog/<ID>_*.md` to get `Review-Round`.
-   - Update the task file in `tasks/review-fix-backlog/` to set owner.
+   - Update the task file in `tasks/review-fix-backlog/` to set owner (in `./cr-<ID>`; if missing, run Setup first).
    - `git add tasks/review-fix-backlog/<task-file> && git commit -m "review-fix: claim <ID>"`
 2. **Setup**: Ensure `cr/<ID>` worktree exists and is checked out.
-   - `git worktree add ../cr-<ID> cr/<ID>` (if needed)
+   - if missing, `cd ./<base>` then run `git worktree add ../cr-<ID> cr/<ID>`
+   - `cd ./cr-<ID>`
 3. **Inspect**: Read review feedback and identify required changes.
 4. **Implement**: Make code/test/doc updates in the worktree.
 5. **Commit**: `git add <paths> && git commit -m "fix: <ID> review feedback"`.
 6. **Submit**:
-   - Move task file to `tasks/review-backlog/`.
+   - Move task file to `tasks/review-backlog/` in the `cr/<ID>` worktree.
+     - use `git mv tasks/review-fix-backlog/<task-file> tasks/review-backlog/<task-file>`.
    - Increment `Review-Round` by 1.
    - `git add tasks/review-backlog/<task-file> && git commit -m "review-fix: resubmit <ID>"`
 7. **Staging check**:
